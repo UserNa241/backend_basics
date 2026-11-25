@@ -17,7 +17,8 @@
     "check:app": "node --check src/app.mjs && node --check test/http/app.test.mjs",
     "check:app-service": "node --check src/app-service.mjs && node --check test/app-service.test.mjs",
     "check:app-validation": "node --check src/app-validation.mjs && node --check test/app-validation.test.mjs",
-    "check:app-": "npm run check:app-service && npm run check:app-validation",
+    "check:app-error": "node --check src/app-errors.mjs && node --check src/app-error-mapping.mjs && node --check test/app-errors.test.mjs",
+    "check:app-": "npm run check:app-service && npm run check:app-validation && npm run check:app-error",
 
     "check:http:core": "node --check src/http/server-core.mjs",
     "check:http:router": "node --check src/http/router.mjs && node --check test/http/router.test.mjs",

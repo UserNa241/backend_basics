@@ -26,6 +26,7 @@ import {
     validateRequired,
     validateStatus,
 } from "./app-validation.mjs";
+import {classifyDatabaseError} from "./app-errors.mjs";
 
 /**
  * Converts a raw user row from the database into a client-facing DTO.
@@ -120,8 +121,13 @@ export function createAppService(repo) {
         //Validate the email looks like email
         validateEmail(input.email);
 
-        const row = await repo.insertUser(input);
-        return toUserDto(row);
+        //Call the repository. If it throws a database error
+        try {
+            const row = await repo.insertUser(input);
+            return toUserDto(row);
+        } catch (error) {
+            throw classifyDatabaseError(error);
+        }
     }
 
     /**
@@ -137,8 +143,12 @@ export function createAppService(repo) {
         //Validate email looks like email
         validateEmail(email);
 
-        const row = await repo.getUserByEmail(email);
-        return row ? toUserDto(row) : null;
+        try {
+            const row = await repo.getUserByEmail(email);
+            return row ? toUserDto(row) : null;
+        } catch (error) {
+            throw classifyDatabaseError(error);
+        }
     }
 
     /**
@@ -170,8 +180,14 @@ export function createAppService(repo) {
         //Validate required fields are present and non-empty strings
         validateRequired(input, ['ownerId', 'name']);
 
-        const row = await repo.insertProject(input);
-        return toProjectDto(row);
+        // Call the repository. If it throws a database error,
+        // classify it into the appropriate domain error and re-throw.
+        try {
+            const row = await repo.insertProject(input);
+            return toProjectDto(row);
+        } catch (error) {
+            throw classifyDatabaseError(error);
+        }
     }
 
     /**
@@ -220,10 +236,15 @@ export function createAppService(repo) {
         //Validate the status is one of the allowed values
         validateStatus(input.status);
 
-        const row = await repo.insertTask(input);
-        return toTaskDto(row);
+        // Call the repository. If it throws a database error,
+        // classify it into the appropriate domain error and re-throw.
+        try {
+            const row = await repo.insertTask(input);
+            return toTaskDto(row);
+        } catch (error) {
+            throw classifyDatabaseError(error);
+        }
     }
-
     /**
      * Lists all tasks in a project with optional pagination.
      *
@@ -253,10 +274,15 @@ export function createAppService(repo) {
         //Validate the status is one of the allowed values
         validateStatus(status);
 
-        const row = await repo.updateTaskStatus(id, status);
-        return row ? toTaskDto(row) : null;
+        // Call the repository. If it throws a database error,
+        // classify it into the appropriate domain error and re-throw.
+        try {
+            const row = await repo.updateTaskStatus(id, status);
+            return row ? toTaskDto(row) : null;
+        } catch (error) {
+            throw classifyDatabaseError(error);
+        }
     }
-
     return {
         //user operations
         createUser,
