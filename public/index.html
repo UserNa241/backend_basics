@@ -1,0 +1,159 @@
+<!doctype html>
+<!--
+  public/index.html
+
+  S7 Build 2 — API testing unit.
+
+  A browser page where you:
+  - pick an HTTP method (GET, POST, PUT, DELETE)
+  - write a URL
+  - optionally write a request body (for POST/PUT)
+  - click Send to fire a request through the network adapter
+
+  The response panel below shows the status, headers, and body
+  of the response. The five UI states from Lesson 4 are handled
+  here: loading (spinner), ready (response shown), empty (no
+  response body), error (message + correlation ID), and stale
+  (indicator shown above the response when a refresh is in
+  progress or has failed).
+
+  Served by the S3 static file handler at the root URL.
+-->
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>API Testing Unit</title>
+    <link rel="stylesheet" href="assets/styles.css" />
+</head>
+
+<body>
+    <header class="page-header">
+        <h1>API Testing Unit</h1>
+        <p class="subtitle">Send requests through the network adapter and inspect the response</p>
+    </header>
+
+    <main class="page-main">
+
+        <section class="panel request-panel">
+            <h2 class="panel-title">Request</h2>
+
+            <div class="form-row">
+<!--                Method selector-->
+                <label for="method-select">Method</label>
+                <select  id="method-select">
+                    <option value="GET">GET</option>
+                    <option value="POST">POST</option>
+                    <option value="PUT">PUT</option>
+                    <option value="DELETE">DELETE</option>
+                </select>
+
+<!--                URL input-->
+
+                <label for="url-input"></label>
+                <input type="text" id="url-input" placeholder="http://localhost:3000/api/hello"
+                value="http://localhost:3000/api/hello" />
+            </div>
+
+<!--            Body textarea-->
+
+            <div class="form-row body-row" id="body-row" hidden="hidden">
+                <label for="body-input">Body (JSON)</label>
+                <textarea id="body-input"
+                          rows="5"
+                          placeholder='{"title": "New Task", "status": "todo"}'
+                ></textarea>
+            </div>
+
+            <div class="form-row">
+                <button class="send-button" id="send-button" type="button">Send</button>
+            </div>
+        </section>
+
+        <!-- ===== Stale Indicator ===== -->
+        <!-- State 5: Stale — shown above the response when a refresh
+             is in progress or has failed. The previous response stays
+             visible, but the indicator marks it as unconfirmed. -->
+        <div class="stale-indicator" id="stale-indicator" hidden>
+            <span class="stale-text"></span>
+        </div>
+
+        <!-- ===== Response Panel ===== -->
+        <section class="panel response-panel">
+            <h2 class="panel-title">Response</h2>
+
+            <!-- State 1: Loading — shown while the request is in flight -->
+            <div id="loading-state" class="state-container state-loading" hidden>
+                <div class="spinner" aria-label="Loading"></div>
+                <p>Sending request...</p>
+            </div>
+
+            <!-- State 3: Ready — the response is displayed.
+                 Shows status, headers, and body. -->
+            <div id="data-state" class="state-container state-data" hidden>
+
+                <!-- Response status line -->
+                <div class="response-status">
+                    <span id="status-code" class="status-code"></span>
+                    <span id="status-text" class="status-text"></span>
+                </div>
+
+                <!-- Response headers — shown only if available -->
+                <div id="headers-section" class="headers-section" hidden>
+                    <h3 class="subsection-title">Headers</h3>
+                    <ul id="headers-list" class="headers-list"></ul>
+                </div>
+
+                <!-- Response body -->
+                <div class="body-section">
+                    <h3 class="subsection-title">Body</h3>
+                    <pre id="response-body" class="response-body"></pre>
+                </div>
+            </div>
+
+            <!-- State 2: Empty — the request succeeded but the body is empty. -->
+            <div id="empty-state" class="state-container state-empty" hidden>
+                <p>The response body is empty.</p>
+            </div>
+
+            <!-- State 4: Error — the request failed.
+                 Shows the decoded error message and the correlation ID. -->
+            <div id="error-state" class="state-container state-error" hidden>
+                <p id="error-message" class="error-message"></p>
+                <p id="error-request-id" class="error-request-id"></p>
+            </div>
+        </section>
+    </main>
+
+    <!-- The browser client app: creates the adapter and manages UI states -->
+<script type="module" src="assets/app.js"></script>
+
+</body>
+
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

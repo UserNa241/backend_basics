@@ -140,7 +140,20 @@ export function createNetworkAdapter (options = {}) {
             }
 
             const data = await response.json();
-            return { ok: true, data, requestId: responseId };
+
+            const responseHeaders = [];
+            for (const [name, value] of response.headers) {
+                responseHeaders.push([name,value]);
+            }
+
+            return {
+                ok: true,
+                data,
+                status: response.status,
+                statusText: response.statusText,
+                headers: responseHeaders,
+                requestId: responseId,
+            };
 
         } catch (error) {
             // Outcome 2: Cancellation — the request was aborted.

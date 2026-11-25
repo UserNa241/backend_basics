@@ -31,6 +31,14 @@ const app = createVanillaApp({
                 ctx.res.end(JSON.stringify({received: ctx.body}))
             },
         },
+        {
+            method: 'GET',
+            pattern: '/api/hello2',
+            handler: async (ctx) => {
+                ctx.res.writeHead(200, {'Content-Type': 'application/json'});
+                ctx.res.end(JSON.stringify({message: 'Hola de hello2'}))
+            },
+        },
     ],
     middlewares: [],
 });
@@ -62,5 +70,5 @@ process.once('SIGTERM', () => {
 
 const address = await app.start();
 
-console.log(`Vanilla HTTP adapter listening on http://http://localhost:3000/`);
+console.log(`Vanilla HTTP adapter listening on http://localhost:3000/`);
 

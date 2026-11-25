@@ -29,14 +29,33 @@ function mockResponse(status, body = {}, headers = {}) {
         ...headers,
     };
 
+    // Headers object that supports both .get() and iteration
+    // (the adapter collects headers via for...of, like a real
+    // browser Response).
+    const headerEntries = Object.entries(headerMap);
+    const headerObj = {
+        get(name) {
+            return headerMap[name] || headerMap[name.toLowerCase()] || null;
+        },
+        [Symbol.iterator]() {
+            let index = 0;
+            return {
+                next() {
+                    index += 1;
+                    if (index <= headerEntries.length) {
+                        return { value: headerEntries[index - 1], done: false };
+                    }
+                    return { value: undefined, done: true };
+                },
+            };
+        },
+    };
+
     return {
         ok: status >= 200 && status < 300,
         status,
-        headers: {
-            get(name) {
-                return headerMap[name] || headerMap[name.toLowerCase()] || null;
-            },
-        },
+        statusText: 'Mock',
+        headers: headerObj,
         async json() {
             return body;
         },
