@@ -35,9 +35,12 @@
     "check:db:seed": "node --check src/db/seed.mjs && node --check src/db/seed-data.mjs && node --check test/db/seed.test.mjs",
     "check:db": "npm run check:db:pool && npm run check:db:migrate && npm run check:db:repository && npm run check:db:seed",
 
+    "check:client:network": "node --check src/client/network-adapter.mjs && node --check test/client/network-adapter.test.mjs",
+    "check:client": "npm run check:client:network",
+
     "check:helper": "npm --check test/helpers/mock-pool.mjs",
 
-    "check": "npm run check:main && npm run check:app && npm run check:app- && npm run check:http && npm run check:db && npm run check:helper"
+    "check": "npm run check:main && npm run check:app && npm run check:app- && npm run check:http && npm run check:db && npm run check:helper && npm run check:client"
   },
   "dependencies": {
     "dotenv": "^18.0.10",
