@@ -27,7 +27,8 @@
     "check:http:body": "node --check src/http/body.mjs && node --check test/http/body.test.mjs",
     "check:http:error": "node --check src/http/error.mjs && node --check test/http/error.test.mjs",
     "check:http:static": "node --check src/http/static.mjs && node --check test/http/static.test.mjs",
-    "check:http": "npm run check:http:core && npm run check:http:router && npm run check:http:middleware && npm run check:http:body && npm run check:http:error && npm run check:http:static",
+    "check:http:cors": "node --check src/http/cors.mjs && node --check test/http/cors.test.mjs",
+    "check:http": "npm run check:http:core && npm run check:http:router && npm run check:http:middleware && npm run check:http:body && npm run check:http:error && npm run check:http:static && npm run check:http:cors",
 
     "check:db:pool": "node --check src/db/pool.mjs && node --check test/db/pool.test.mjs",
     "check:db:migrate": "node --check src/db/migrate.mjs && node --check test/db/migrate.test.mjs",
@@ -44,7 +45,6 @@
     "check": "npm run check:main && npm run check:app && npm run check:app- && npm run check:http && npm run check:db && npm run check:helper && npm run check:client"
   },
   "dependencies": {
-    "dotenv": "^18.0.10",
     "pg": "^8.23.1"
   }
 }

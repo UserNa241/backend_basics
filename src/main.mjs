@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {createVanillaApp} from "./app.mjs";
+import {createCorsMiddleware} from "./http/cors.mjs";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const publicRootDir = path.resolve(currentDir, '../public');
@@ -40,7 +41,11 @@ const app = createVanillaApp({
             },
         },
     ],
-    middlewares: [],
+    middlewares: [
+        createCorsMiddleware({
+            allowedOrigin: `http://${host}:${port}`,
+        }),
+    ],
 });
 
 let shutdownStarted = false;
