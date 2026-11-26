@@ -23,6 +23,7 @@ const urlInput = document.getElementById('url-input');
 const bodyInput = document.getElementById('body-input');
 const bodyRow = document.getElementById('body-row');
 const sendButton = document.getElementById('send-button');
+const cancelButton = document.getElementById('cancel-button');
 
 // Response panel elements
 const loadingEl = document.getElementById('loading-state');
@@ -64,6 +65,11 @@ const ui = createUiStateManager({
     errorRequestIdEl,
 });
 
+//Cancellation and race handler
+let currentController = null;
+let requestSequence = 0;
+
+
 // Method change handler
 /**
  * Shows the body textarea only for methods that send a body
@@ -78,6 +84,17 @@ function handleMethodChange() {
         bodyRow.hidden = false;
     } else {
         bodyRow.hidden = true;
+    }
+}
+
+/**
+ * Cancels the in-flight request by aborting the controller.
+ * The adapter will reject with an AbortError, and the sequence
+ * tracker in handleSend will ignore the stale result.
+ */
+function handleCancel() {
+    if (currentController) {
+        currentController.abort();
     }
 }
 
@@ -111,15 +128,47 @@ async function handleSend() {
         }
     }
 
+    //Cancellation and sequence tracking
+    // Cancel any previous in-flight request. This is the primary
+    // defense against stale races (Lesson 9): the previous request
+    // is aborted so its response never arrives.
+    if (currentController) {
+        currentController.abort();
+    }
+
+    //Create a new AbortController for this request
+    currentController = new AbortController();
+
+    //Increment the sequence controller
+    // request this is — if a newer request starts before this one
+    // returns, requestSequence will be greater than mySequence,
+    // and this response is stale (ignored).
+    const mySequence = ++requestSequence;
+
+    //Pass the signal to the request
+    requestOptions.signal = currentController.signal;
+
     // State 1: loading — show the spinner
     ui.showLoading();
     sendButton.disabled = true;
+    cancelButton.hidden = false;
 
     //Send the request through the adapter
     const result = await adapter.request(url, requestOptions);
 
+    // Check: is this still the latest request?
+    // If requestSequence has moved past mySequence, a newer request
+    // was sent. This response is stale — don't render it.
+    if (mySequence !== requestSequence) {
+        //Stale response - ignore it. The newer one will return
+        cancelButton.hidden = true;
+        sendButton.disabled = false;
+        return;
+    }
+
     //Re-enable the button
     sendButton.disabled = false;
+    cancelButton.hidden = true;
 
     // Route to the correct state based on the adapter result
     if (result.ok) {
@@ -134,13 +183,18 @@ async function handleSend() {
         }
     } else {
         // State 4: error — show the decoded error
-        ui.showError(result);
+        // If the error is a cancellation (user clicked Cancel),
+        // don't show the error state — the user knows they cancelled.
+        if (result.error?.code !== 'cancelled') {
+            ui.showError(result);
+        }
     }
 }
 
 // Wire up the listeners
 methodSelect.addEventListener('change', handleMethodChange);
 sendButton.addEventListener('click', handleSend);
+cancelButton.addEventListener('click', handleCancel);
 
 handleMethodChange();
 handleSend();

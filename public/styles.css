@@ -128,6 +128,23 @@ button:disabled {
     cursor: not-allowed;
 }
 
+.cancel-button {
+    background: transparent;
+    color: #c0392b;
+    border: 1px solid #c0392b;
+}
+
+.cancel-button:hover {
+    background: #fdf2f2;
+    color: #a93226;
+    border-color: #a93226;
+}
+
+.cancel-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 /* --- Stale indicator --- */
 
 .stale-indicator {

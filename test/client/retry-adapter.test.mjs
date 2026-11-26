@@ -240,3 +240,65 @@ test('throws if no adapter is provided', () => {
 test('throws if adapter does not have a request method', () => {
     assert.throws(() => createRetryAdapter({ adapter: {} }), TypeError);
 });
+
+// ---------------------------------------------------------------------------
+// Cancellation: user-cancellation vs timeout-cancellation (Build 5)
+// ---------------------------------------------------------------------------
+
+test('retries on timeout-cancellation (no external signal)', async () => {
+    // No external signal is provided, so the cancellation is from
+    // the adapter's internal timeout. This is retryable.
+    const { adapter, calls } = createMockAdapter([
+        errorResult(0, 'cancelled', 'The request was cancelled.'),
+        successResult({ id: 'task-1' }),
+    ]);
+    const wrapper = createRetryAdapter({ adapter, maxRetries: 2, retryDelayMs: 10 });
+
+    const result = await wrapper.get('/api/tasks');
+
+    assert.equal(result.ok, true);
+    assert.equal(calls.length, 2, 'Should retry after timeout-cancellation');
+});
+
+test('does not retry on user-cancellation (external signal aborted)', async () => {
+    // The caller provides an external signal and aborts it.
+    // This is an intentional user-cancellation — NOT a timeout.
+    // The retry wrapper must NOT retry.
+    const { adapter, calls } = createMockAdapter([
+        errorResult(0, 'cancelled', 'The request was cancelled.'),
+    ]);
+    const wrapper = createRetryAdapter({ adapter, maxRetries: 2, retryDelayMs: 10 });
+
+    const controller = new AbortController();
+    controller.abort(); // Abort immediately — user-cancellation
+
+    const result = await wrapper.get('/api/tasks', { signal: controller.signal });
+
+    assert.equal(result.ok, false);
+    assert.equal(result.error.code, 'cancelled');
+    assert.equal(calls.length, 1, 'Should NOT retry after user-cancellation');
+});
+
+test('user-cancellation is not retried even when retryable error precedes it', async () => {
+    // The first attempt gets a 503 (retryable), then the user
+    // cancels (signal aborted) before the retry. The retry should
+    // not happen because the signal is aborted.
+    const { adapter, calls } = createMockAdapter([
+        errorResult(503, 'dependency_unavailable'),
+        errorResult(0, 'cancelled', 'The request was cancelled.'),
+    ]);
+    const wrapper = createRetryAdapter({ adapter, maxRetries: 2, retryDelayMs: 10 });
+
+    const controller = new AbortController();
+
+    // Send the request, then abort before the retry delay elapses
+    const promise = wrapper.get('/api/tasks', { signal: controller.signal });
+    controller.abort();
+
+    const result = await promise;
+
+    assert.equal(result.ok, false);
+    // The 503 was retryable, but the user cancelled before the
+    // retry. The second call should NOT happen.
+    assert.equal(calls.length, 1, 'Should not retry after user cancels');
+});

@@ -70,7 +70,6 @@ export function createRetryAdapter (options = {}) {
             return true;
         }
 
-
         // Server-side infrastructure failures are retryable.
         // 502 (bad gateway), 503 (unavailable), 504 (gateway timeout)
         // are all temporary server problems.
@@ -151,6 +150,16 @@ export function createRetryAdapter (options = {}) {
 
             //Failure Check if this kind of error is retryable
             if (!isRetryableError(result)) {
+                return result;
+            }
+
+            // The error is retryable. But if it's a cancellation AND
+            // the caller's external signal was aborted, this was a
+            // user-initiated cancel — NOT a timeout. The user doesn't
+            // want this request anymore, so we must not retry it.
+            // (Lesson 9: retry must respect intentional cancellation.)
+            if(requestOptions.signal?.aborted) {
+                //User cancellation. Do not retry, return the error
                 return result;
             }
 
