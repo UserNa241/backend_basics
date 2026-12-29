@@ -48,6 +48,17 @@ export function createVanillaApp(options = {}) {
     router.add('GET', '/assets/*', staticHandler);
     router.add('HEAD', '/assets/*', staticHandler);
 
+    // Serve src/client/* browser modules under /modules/*
+    // so the HTML script can import the network adapter and the
+    // UI state manager.
+    const clientModuleHandler = createStaticFileHandler({
+        rootDir: path.resolve(publicRootDir, '..', 'src', 'client'),
+        urlPrefix: '/src/client',
+    });
+
+    router.add('GET', '/src/client/*', clientModuleHandler);
+    router.add('HEAD', '/src/client/*', clientModuleHandler);
+
     const jsonBodyParser = createJsonBodyParser({maxBytes: 102_400, required: false,});
 
     for (const route of routes) {
@@ -59,33 +70,6 @@ export function createVanillaApp(options = {}) {
 
         router.add(route.method, route.pattern, route.handler);
     }
-
-    // Serve src/client/* browser modules under /modules/*
-    // so the HTML script can import the network adapter and the
-    // UI state manager.
-    const clientModuleHandler = createStaticFileHandler({
-        rootDir: path.resolve(publicRootDir, '..', 'src', 'client'),
-        urlPrefix: '/modules',
-    });
-
-    router.add('GET', '/modules/*', clientModuleHandler);
-    router.add('HEAD', '/modules/*', clientModuleHandler);
-
-    const serveIndex = async (ctx) => {
-        const { req, res } = ctx;
-        const indexPath = path.join(publicRootDir,'index.html');
-        const html = await fs.readFile(indexPath, 'utf-8');
-        res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'});
-        if (req.method === 'HEAD') {
-            res.end();
-            return;
-        }
-        res.end(html);
-    }
-
-    router.add('GET', '/', serveIndex);
-    router.add('HEAD', '/', serveIndex);
-
 
     function createContext(req, res) {
         const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);

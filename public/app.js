@@ -13,8 +13,10 @@
 
 // --- Import modules ---
 // The static handler serves src/client/* files under /modules/*.
-import {createNetworkAdapter} from "/modules/network-adapter.mjs";
-import {createUiStateManager} from "/modules/ui-states.mjs";
+
+import {createNetworkAdapter} from "../src/client/network-adapter.mjs";
+import {createRetryAdapter} from "../src/client/retry-adapter.mjs";
+import {createUiStateManager} from "../src/client/ui-states.mjs";
 
 //Grab Dom Elements
 
@@ -46,7 +48,12 @@ const errorRequestIdEl = document.getElementById('error-request-id');
 
 // --- Create the network adapter ---
 // timeoutMs: 8000ms — if the request takes longer, it's cancelled.
-const adapter = createNetworkAdapter({ timeoutMs: 8000 });
+const networkAdapter = createNetworkAdapter({ timeoutMs: 8000 });
+const adapter = createRetryAdapter({
+    adapter: networkAdapter,
+    maxRetries: 2,
+    retryDelay: 200,
+});
 
 // Pass all element references so it can manage the five states.
 const ui = createUiStateManager({

@@ -40,9 +40,11 @@
     "check:client:retry": "node --check src/client/retry-adapter.mjs && node --check test/client/retry-adapter.test.mjs",
     "check:client": "npm run check:client:network && npm run check:client:retry",
 
+    "check:e2e": "node --check test/e2e/journey.test.mjs",
+
     "check:helper": "npm --check test/helpers/mock-pool.mjs",
 
-    "check": "npm run check:main && npm run check:app && npm run check:app- && npm run check:http && npm run check:db && npm run check:helper && npm run check:client"
+    "check": "npm run check:main && npm run check:app && npm run check:app- && npm run check:http && npm run check:db && npm run check:helper && npm run check:client && npm run check:e2e"
   },
   "dependencies": {
     "pg": "^8.23.1"
