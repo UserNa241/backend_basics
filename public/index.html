@@ -129,8 +129,17 @@
         </section>
     </main>
 
+    <!-- Inline script with nonce (S8 Build 2).
+    The nonce attribute is filled in by the server's HTML route
+    handler. It must match the nonce in the Content-Security-Policy
+    header's script-src directive for the browser to execute this
+    script. The nonce is unique per response. -->
+    <script nonce="{{cspNonce}}">
+        console.log('[CSP demo] Inline script with nonce executed successfully.');
+    </script>
+
     <!-- The browser client app: creates the adapter and manages UI states -->
-<script type="module" src="assets/app.js"></script>
+    <script type="module" src="assets/app.js"></script>
 
 </body>
 

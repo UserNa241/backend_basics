@@ -28,6 +28,7 @@
     "check:http:error": "node --check src/http/error.mjs && node --check test/http/error.test.mjs",
     "check:http:static": "node --check src/http/static.mjs && node --check test/http/static.test.mjs",
     "check:http:cors": "node --check src/http/cors.mjs && node --check test/http/cors.test.mjs",
+    "check:http:csp": "node --check src/http/csp.mjs && node --check test/http/csp.test.mjs && --check test/http/csp-enforce.test.mjs",
     "check:http": "npm run check:http:core && npm run check:http:router && npm run check:http:middleware && npm run check:http:body && npm run check:http:error && npm run check:http:static && npm run check:http:cors",
 
     "check:db:pool": "node --check src/db/pool.mjs && node --check test/db/pool.test.mjs",

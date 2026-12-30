@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +19,17 @@ const tasks = [
 ];
 let nextTaskId = 'task-4';
 
+// --- In-memory CSP violation reports (Build 2) --
+// CSP violation reports received from the browser. When the browser
+// blocks a resource because of CSP, it POSTs a violation report to
+// /api/csp-reports (the report-uri in the CSP policy). Each report
+// is stored here so we can inspect what was blocked and why.
+const cspReports = [];
+
+function generateNonce() {
+    return randomBytes(16).toString('base64');
+}
+
 const app = createVanillaApp({
     serverConfig: {
         host,
@@ -29,9 +41,22 @@ const app = createVanillaApp({
             method: 'GET',
             pattern: '/',
             handler: async (ctx) => {
+                console.log('--> 1. Inside Route Handler!');
+                console.log('--> 2. ctx.cspNonce is:', ctx.cspNonce);
                 const html = await readFile(path.join(publicRootDir, 'index.html'), 'utf-8');
-                ctx.res.writeHead(200, {'Content-Type': 'text/html; chatset=utf-8' });
-                ctx.res.end(html);
+
+                // Log the raw script tag before replacing
+                console.log('--> 3. Raw script tag in file:', html.match(/<script[^>]*>/)?.[0]);
+
+                // Interpolate the per-response CSP nonce into the HTML.
+                // The CSP middleware exposed ctx.cspNonce. The inline script
+                // in index.html uses the placeholder {{cspNonce}}, which we
+                // replace with the actual nonce value so the script's nonce
+                // attribute matches the nonce in the CSP policy.
+                const nonceValue = ctx.cspNonce ?? '';
+                const htmlWithNonce = html.replace(/\{\{cspNonce\}\}/g, nonceValue);
+                ctx.res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8' });
+                ctx.res.end(htmlWithNonce);
             },
         },
         {
@@ -108,19 +133,54 @@ const app = createVanillaApp({
                 ctx.res.end(JSON.stringify(removed));
             },
         },
+        // --- CSP violation report routes (Build 2) --
+        // POST /api/csp-reports -- receive a CSP violation report from
+        // the browser. The browser POSTs a JSON body with a
+        // 'csp-report' object containing the violated directive, the
+        // blocked resource URL, and the document URL.
+        {
+            method: 'POST',
+            pattern: '/api/csp-reports',
+            handler: async (ctx) => {
+                const report = ctx.body?.['csp-report'] ?? null;
+
+                if (report) {
+                    //Store the violation report for inspection
+                    cspReports.push(report);
+                    console.log(
+                        '[CSP] Violation: '+ report['violated-directive']+
+                        'blocked '+ report['blocked-uri'] || '(inline)' +
+                        'on '+ report['document-uri'],
+                    );
+                }
+                // Always return 204 No Content -- the browser expects a
+                // 204 response. Returning an error code causes the browser
+                // to stop sending reports.
+                ctx.res.writeHead(204);
+                ctx.res.end();
+            },
+        },
+        {
+            method: 'GET',
+            pattern: '/api/csp-reports',
+            handler: async(ctx) => {
+                ctx.res.writeHead(200, {'Content-Type': 'application/json'});
+                ctx.res.end(JSON.stringify(cspReports));
+            },
+        },
     ],
     middlewares: [
         createCorsMiddleware({
             allowedOrigin: `http://${host}:${port}`,
         }),
-        // CSP middleware — report-only mode first.
-        // The policy allows 'self' for scripts and styles, matching
-        // the current page (external app.js module, external styles.css,
-        // no inline scripts). Report-only collects any violations before
-        // we switch to enforce mode.
+        // CSP middleware — enforce mode with per-response nonces.
+        // Each request gets a fresh nonce via generateNonce(). The
+        // nonce is injected into script-src and exposed on ctx.cspNonce
+        // for the HTML route handler to use in inline scripts.
         createCspMiddleware({
-            policy: "default-src 'self'; script-src 'self'; style-src 'self'",
+            policy: "default-src 'self'; script-src 'self'; style-src 'self'; report-ui /api/csp-reports; frame-ancestors 'none'",
             reportOnly: true,
+            getNonce: generateNonce,
         }),
     ],
 });

@@ -38,6 +38,7 @@ export function createCspMiddleware(options = {}) {
     policy,
     reportOnly = true,
     nonce,
+    getNonce,
   } = options;
 
   if (typeof policy !== 'string' || policy.trim() === '') {
@@ -78,18 +79,32 @@ export function createCspMiddleware(options = {}) {
   }
 
   /**
-    * The CSP middleware function.
-    *
-    * Adds the appropriate CSP header to the response based on
-    * the reportOnly flag, then passes the request through.
-    *
-    * @param {object} ctx - The request context (req, res, method, headers).
-    * @param {function} next - The next function in the middleware chain.
-    */
+  * The CSP middleware function.
+  *
+  * Generates a fresh nonce per request (if getNonce is provided),
+  * injects it into the script-src directive, adds the CSP header
+  * based on the reportOnly flag, exposes the nonce on the context,
+  * and passes the request through.
+  *
+  * @param {object} ctx - The request context (req, res, method, headers).
+  * @param {function} next - The next function in the middleware chain.
+  */
   async function cspMiddleware(ctx, next) {
+
+    // Get a fresh nonce for this request. If getNonce is provided,
+    // call it to generate a new nonce per response. If not, fall
+    // back to the fixed nonce from options.
+    
+    let requestNonce= null;
+    if (typeof getNonce === 'function') {
+      requestNonce = getNonce(ctx);
+    } else if (nonce) {
+      requestNonce = nonce;
+    }
+
     // Build the final policy string. If a nonce is provided,
     // inject it into the script-src directive.
-    const finalPolicy = nonce ? injectNonceIntoScriptSrc(policy, nonce) : policy;
+    const finalPolicy = requestNonce ? injectNonceIntoScriptSrc(policy, requestNonce) : policy;
     
     //Choose header name based on the mode.
     //Report-only: the browser reports violations but doesn't block.
@@ -103,8 +118,8 @@ export function createCspMiddleware(options = {}) {
     // If a nonce was provided, expose it on the context so route
     // handlers can use it when rendering HTML with inline scripts.
     // The inline script tag must include nonce="<value>" to match.
-    if (nonce) {
-      ctx.cspNonce = nonce;
+    if (requestNonce) {
+      ctx.cspNonce = requestNonce;
     }
 
     //  Pass the request through to the next middleware/ route handler.
