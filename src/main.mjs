@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createVanillaApp } from "./app.mjs";
 import { createCorsMiddleware } from "./http/cors.mjs";
 import { createCspMiddleware } from "./http/csp.mjs";
+import { createReferrerPolicyMiddleware } from "./http/referrer-policy.mjs";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const publicRootDir = path.resolve(currentDir, '../public');
@@ -181,6 +182,15 @@ const app = createVanillaApp({
             policy: "default-src 'self'; script-src 'self'; style-src 'self'; report-ui /api/csp-reports; frame-ancestors 'none'",
             reportOnly: true,
             getNonce: generateNonce,
+        }),
+        // Referrer-Policy middleware — controls what referrer information
+        // the browser sends when navigating away from this page.
+        // strict-origin-when-cross-origin: send the full URL to
+        // same-origin requests (safe and useful), and only the bare
+        // origin to cross-origin requests (avoids leaking private
+        // paths and query strings to third-party sites).
+        createReferrerPolicyMiddleware({
+            policy: 'strict-origin-when-cross-origin',
         }),
     ],
 });
