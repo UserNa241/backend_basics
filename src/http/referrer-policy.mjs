@@ -52,5 +52,4 @@ export function createReferrerPolicyMiddleware( options = {} ) {
 
   return referrerPolicyMiddleware;
   
-
 }
