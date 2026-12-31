@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createVanillaApp } from "./app.mjs";
+import { createCacheControlMiddleware } from "./http/cache-control.mjs";
 import { createCorsMiddleware } from "./http/cors.mjs";
 import { createCspMiddleware } from "./http/csp.mjs";
 import { createReferrerPolicyMiddleware } from "./http/referrer-policy.mjs";
@@ -191,6 +192,15 @@ const app = createVanillaApp({
         // paths and query strings to third-party sites).
         createReferrerPolicyMiddleware({
             policy: 'strict-origin-when-cross-origin',
+        }),
+        // Cache-Control middleware — defines the caching contract between
+        // the server and every cache layer (browser, CDN, proxy).
+        // Default policy: public, max-age=60 — the response may be
+        // stored by both private and shared caches, and is fresh for
+        // 60 seconds. This is a general-purpose default; specific
+        // resource kinds will get their own policies in Build 4.
+        createCacheControlMiddleware({
+            directives: 'public, max-age=60',
         }),
     ],
 });
