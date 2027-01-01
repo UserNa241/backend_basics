@@ -8,6 +8,7 @@ import { createCorsMiddleware } from "./http/cors.mjs";
 import { createCspMiddleware } from "./http/csp.mjs";
 import { createEtagMiddleware } from "./http/etag.mjs";
 import { createReferrerPolicyMiddleware } from "./http/referrer-policy.mjs";
+import { createVaryMiddleware } from "./http/vary.mjs";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const publicRootDir = path.resolve(currentDir, '../public');
@@ -203,6 +204,14 @@ const app = createVanillaApp({
         // enables conditional requests: the client stores the ETag and
         // sends it back as If-None-Match on subsequent requests.
         createEtagMiddleware(),
+        // Vary middleware -- tells caches which request headers affect
+        // the response. Accept-Encoding is the most common Vary value:
+        // the response may be gzip-compressed or uncompressed depending
+        // on the client's Accept-Encoding header. Caches must include
+        // this header value in the cache key.
+        createVaryMiddleware({
+            headers: ['Accept-Encoding'],
+        }),
     ],
 });
 
