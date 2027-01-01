@@ -6,6 +6,7 @@ import { createVanillaApp } from "./app.mjs";
 import { createCacheControlMiddleware } from "./http/cache-control.mjs";
 import { createCorsMiddleware } from "./http/cors.mjs";
 import { createCspMiddleware } from "./http/csp.mjs";
+import { createEtagMiddleware } from "./http/etag.mjs";
 import { createReferrerPolicyMiddleware } from "./http/referrer-policy.mjs";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
@@ -43,12 +44,7 @@ const app = createVanillaApp({
             method: 'GET',
             pattern: '/',
             handler: async (ctx) => {
-                console.log('--> 1. Inside Route Handler!');
-                console.log('--> 2. ctx.cspNonce is:', ctx.cspNonce);
                 const html = await readFile(path.join(publicRootDir, 'index.html'), 'utf-8');
-
-                // Log the raw script tag before replacing
-                console.log('--> 3. Raw script tag in file:', html.match(/<script[^>]*>/)?.[0]);
 
                 // Interpolate the per-response CSP nonce into the HTML.
                 // The CSP middleware exposed ctx.cspNonce. The inline script
@@ -180,8 +176,8 @@ const app = createVanillaApp({
         // nonce is injected into script-src and exposed on ctx.cspNonce
         // for the HTML route handler to use in inline scripts.
         createCspMiddleware({
-            policy: "default-src 'self'; script-src 'self'; style-src 'self'; report-ui /api/csp-reports; frame-ancestors 'none'",
-            reportOnly: true,
+            policy: "default-src 'self'; script-src 'self'; style-src 'self'; report-uri /api/csp-reports; frame-ancestors 'none'",
+            reportOnly: false,
             getNonce: generateNonce,
         }),
         // Referrer-Policy middleware — controls what referrer information
@@ -202,6 +198,11 @@ const app = createVanillaApp({
         createCacheControlMiddleware({
             directives: 'public, max-age=60',
         }),
+        // ETag middleware -- wraps ctx.res.end() to compute a SHA-256
+        // hash of the response body and set the ETag header. This
+        // enables conditional requests: the client stores the ETag and
+        // sends it back as If-None-Match on subsequent requests.
+        createEtagMiddleware(),
     ],
 });
 
