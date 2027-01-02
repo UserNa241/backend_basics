@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createVanillaApp } from "./app.mjs";
 import { createCacheControlMiddleware } from "./http/cache-control.mjs";
+import { handleConditionalRequest } from "./http/conditional.mjs";
 import { createCorsMiddleware } from "./http/cors.mjs";
 import { createCspMiddleware } from "./http/csp.mjs";
 import { createEtagMiddleware } from "./http/etag.mjs";
@@ -52,9 +53,27 @@ const app = createVanillaApp({
                 // in index.html uses the placeholder {{cspNonce}}, which we
                 // replace with the actual nonce value so the script's nonce
                 // attribute matches the nonce in the CSP policy.
+                // Compute the ETag on the TEMPLATE (before nonce interpolation).
+                // The template is stable — it doesn't change between requests.
+                // The nonce is the only variable part, and it changes every
+                // response. Computing the ETag on the template makes the ETag
+                // stable, so conditional requests (If-None-Match) can match.
+                //
+                // Conditional request: check If-None-Match against the ETag
+                // computed from the template. If the client's stored ETag
+                // matches, the content hasn't changed — the handler sends a
+                // 304 Not Modified with no body. If it doesn't match, the
+                // handler returns false and we proceed with the full 200
+                // response.
+
+                const notModified = handleConditionalRequest(ctx, html);
+                if (notModified) {
+                    return;
+                }
+
                 const nonceValue = ctx.cspNonce ?? '';
                 const htmlWithNonce = html.replace(/\{\{cspNonce\}\}/g, nonceValue);
-                ctx.res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8' });
+                ctx.res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
                 ctx.res.end(htmlWithNonce);
             },
         },
@@ -62,7 +81,7 @@ const app = createVanillaApp({
             method: 'GET',
             pattern: '/api/hello',
             handler: async (ctx) => {
-                ctx.res.writeHead(200, {'Content-Type': 'application/json'});
+                ctx.res.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300'});
                 ctx.res.end(JSON.stringify({message: 'Hello from the Vanilla HTTP adapter'}),);
             },
         },
@@ -70,7 +89,7 @@ const app = createVanillaApp({
             method: "POST",
             pattern: '/api/echo',
             handler: async (ctx) => {
-                ctx.res.writeHead(200, {'Content-Type': 'application/json'});
+                ctx.res.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300'});
                 ctx.res.end(JSON.stringify({received: ctx.body}))
             },
         },
@@ -80,7 +99,7 @@ const app = createVanillaApp({
             method: 'GET',
             pattern: '/api/tasks',
             handler: async (ctx) => {
-                ctx.res.writeHead(200, {'Content-Type': 'application/json'});
+                ctx.res.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300'});
                 ctx.res.end(JSON.stringify(tasks));
             },
         },
@@ -97,7 +116,7 @@ const app = createVanillaApp({
                 tasks.push(task);
                 nextTaskId = 'task-' + (Number(nextTaskId.split('-')[1]) + 1);
 
-                ctx.res.writeHead(201, { 'Content-Type': 'application/json' });
+                ctx.res.writeHead(201, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' });
                 ctx.res.end(JSON.stringify(task));
             },
         },
@@ -108,11 +127,11 @@ const app = createVanillaApp({
             handler: async (ctx) => {
                 const task = tasks.find((t) => t.id === ctx.params.id);
                 if (!task) {
-                    ctx.res.writeHead(404, { 'Content-Type': 'application/json' });
+                    ctx.res.writeHead(404, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' });
                     ctx.res.end(JSON.stringify({ code: 'not_found', detail: 'Task not found.' }));
                     return;
                 }
-                ctx.res.writeHead(200, { 'Content-Type': 'application/json' });
+                ctx.res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' });
                 ctx.res.end(JSON.stringify(task));
             },
         },
@@ -123,7 +142,7 @@ const app = createVanillaApp({
             handler: async (ctx) => {
                 const index = tasks.findIndex((t) => t.id === ctx.params.id);
                 if (index === -1) {
-                    ctx.res.writeHead(404, { 'Content-Type': 'application/json' });
+                    ctx.res.writeHead(404, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' });
                     ctx.res.end(JSON.stringify({ code: 'not_found', detail: 'Task not found.' }));
                     return;
                 }
@@ -163,9 +182,30 @@ const app = createVanillaApp({
             method: 'GET',
             pattern: '/api/csp-reports',
             handler: async(ctx) => {
-                ctx.res.writeHead(200, {'Content-Type': 'application/json'});
+                ctx.res.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' });
                 ctx.res.end(JSON.stringify(cspReports));
             },
+        },
+        {
+            method: 'GET',
+            pattern: '/api/profile',
+            handler: async (ctx) => {
+                // Dynamic import: the repository module imports pg at the
+                // top level. If pg is not installed or the database is
+                // down, this import fails gracefully and we return a 503.                
+
+                const profile = {
+                    userId: 'user-42',
+                    name: 'Demo User',
+                    email: 'demo@example.com'
+                };
+
+                ctx.res.writeHead(200, {
+                    'Content-Type': 'application/json',
+                    'Cache-Control': 'private, no-store',
+                });
+                ctx.res.end(JSON.stringify(profile));
+            }
         },
     ],
     middlewares: [

@@ -31,7 +31,7 @@
     "check:http:csp": "node --check src/http/csp.mjs && node --check test/http/csp.test.mjs && --check test/http/csp-enforce.test.mjs && -check test/http/csp-proof.test.mjs",
     "check:http:referrer": "node --check src/http/referrer-policy.mjs && node --check test/http/referrer-policy.test.mjs",
     "check:http:etag": "node --check src/http/etag.mjs && node --check src/http/conditional.mjs && node --check test/http/etag-conditional.test.mjs",
-    "check:http:vary": "node --check src/http/vary.mjs && node --check test/http/very.test.mjs",
+    "check:http:vary": "node --check src/http/vary.mjs && node --check test/http/very.test.mjs && --check test/e2e/cache-proof.test.mjs",
     "check:http": "npm run check:http:core && npm run check:http:router && npm run check:http:middleware && npm run check:http:body && npm run check:http:error && npm run check:http:static && npm run check:http:cors && npm run check http:cps && npm run check http:referrer && npm run check http:etag",
 
     "check:db:pool": "node --check src/db/pool.mjs && node --check test/db/pool.test.mjs",
